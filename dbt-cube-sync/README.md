@@ -275,8 +275,8 @@ dbt-cube-sync validate-cubes \
 CUBE VALIDATION RESULTS
 ══════════════════════════════════════════════════════════════
 
-  ✓ Orders                                   PASSED  (1 measure(s) tested, 5 dim(s))
-  ✓ Customers                                PASSED  (1 measure(s) tested, 4 dim(s))
+  ✓ Orders                                   PASSED  (1 metric(s) tested, 5 dim(s))
+  ✓ Customers                                PASSED  (1 metric(s) tested, 4 dim(s))
   ✗ Products                                 FAILED
   ✗ Revenue                                  FAILED
 

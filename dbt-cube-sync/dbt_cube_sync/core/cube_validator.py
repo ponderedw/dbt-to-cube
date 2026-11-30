@@ -220,7 +220,7 @@ def print_validation_report(results: List[CubeValidationResult]) -> bool:
     for r in results:
         icon = "✓" if r.passed else "✗"
         measures_info = (
-            f"  ({len(r.measures_tested)} measure(s) tested, {r.dimensions_found} dim(s))"
+            f"  ({len(r.measures_tested)} metric(s) tested, {r.dimensions_found} dim(s))"
             if r.passed and r.measures_tested
             else ""
         )

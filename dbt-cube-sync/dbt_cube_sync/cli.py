@@ -135,9 +135,9 @@ def _diff_api_states(
                 cube_diffs.append(f"    ~ dimension {d}: {old_dims[d]} → {new_dims[d]}")
 
         for m in sorted(new_meas - old_meas):
-            cube_diffs.append(f"    + measure {m}")
+            cube_diffs.append(f"    + metric {m}")
         for m in sorted(old_meas - new_meas):
-            cube_diffs.append(f"    - measure {m}")
+            cube_diffs.append(f"    - metric {m}")
 
         if cube_diffs:
             modified.add(name)
@@ -231,7 +231,7 @@ def _query_cube_via_api(
     """Validate a cube with a single query covering all measures and dimensions."""
     measures = [m['name'] for m in cube_info.get('measures', [])]
     if not measures:
-        return True, 'no measures (skipped)'
+        return True, 'no metrics (skipped)'
 
     headers = {'Content-Type': 'application/json', **cube_auth_headers(cube_api_secret)}
 
@@ -245,7 +245,7 @@ def _query_cube_via_api(
 
     n_m = len(all_measures)
     n_d = len(plain_dims) + len(time_dims)
-    click.echo(f"\n  {cube_name}  ({n_m} measure(s), {n_d} dim(s))")
+    click.echo(f"\n  {cube_name}  ({n_m} metric(s), {n_d} dim(s))")
 
     q: dict = {'measures': all_measures, 'limit': 1}
     if plain_dims:
@@ -257,7 +257,7 @@ def _query_cube_via_api(
     ok, detail = _post_cube_query({'query': q}, cube_api_url, headers)
     if ok:
         click.echo('  succeeded')
-        return True, f'1 row(s), {n_m} measure(s), {n_d} dim(s)'
+        return True, f'1 row(s), {n_m} metric(s), {n_d} dim(s)'
     else:
         click.echo(f'  error: {detail}')
         return False, detail
