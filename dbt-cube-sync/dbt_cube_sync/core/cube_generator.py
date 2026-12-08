@@ -125,6 +125,7 @@ class CubeGenerator:
             meta = col_data.meta or {}
             label = meta.get('label')
             is_pk = bool(meta.get('primary-key'))
+            col_public = meta.get('public', True)
             dimension = CubeDimension(
                 name=col_name,
                 sql=col_sql,
@@ -132,7 +133,7 @@ class CubeGenerator:
                 title=label or col_name.replace('_', ' ').title(),
                 description=col_data.description,
                 primary_key=is_pk,
-                public=True if is_pk else None,
+                public=True if is_pk else (False if not col_public else None),
             )
             dimensions.append(dimension)
         

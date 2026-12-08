@@ -30,6 +30,7 @@ class MetricFlowDimension(BaseModel):
     expr: Optional[str] = None
     description: Optional[str] = None
     label: Optional[str] = None
+    public: bool = True  # set via config.meta.public: false to hide from Cube.js UI
 
 
 class MetricFlowMeasure(BaseModel):

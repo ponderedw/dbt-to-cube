@@ -328,6 +328,7 @@ class MetricFlowParser:
                 continue
             tp_raw = d.get('type_params')
             tp = MetricFlowDimensionTypeParams(**tp_raw) if isinstance(tp_raw, dict) else None
+            config_meta = (d.get('config') or {}).get('meta') or {}
             out.append(MetricFlowDimension(
                 name=d['name'],
                 type=d.get('type', 'categorical'),
@@ -335,6 +336,7 @@ class MetricFlowParser:
                 expr=d.get('expr'),
                 description=d.get('description'),
                 label=d.get('label'),
+                public=config_meta.get('public', True),
             ))
         return out
 
@@ -637,11 +639,14 @@ class MetricFlowParser:
 
         for dim in sm.dimensions:
             data_type = _DIM_TYPE_MAP.get(dim.type, 'varchar')
+            dim_meta: dict = {'label': dim.label or dim.name.replace('_', ' ').title()}
+            if not dim.public:
+                dim_meta['public'] = False
             columns[dim.name] = DbtColumn(
                 name=dim.name,
                 data_type=data_type,
                 description=dim.description,
-                meta={'label': dim.label or dim.name.replace('_', ' ').title()},
+                meta=dim_meta,
                 sql=dim.expr if dim.expr and dim.expr != dim.name else None,
             )
 
