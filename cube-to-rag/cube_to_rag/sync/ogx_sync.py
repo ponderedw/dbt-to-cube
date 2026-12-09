@@ -127,10 +127,11 @@ def upsert_index(cube_names: set[str]):
 
 # ── Chunk builder ─────────────────────────────────────────────────────────────
 
-def build_raw_chunks(cube: dict, fp: str) -> list[dict]:
+def build_raw_chunks(cube: dict, fp: str, synced_at: str = "") -> list[dict]:
     name  = cube["name"]
     title = cube.get("title", name)
     out   = []
+    base_meta = {"last_synced": synced_at} if synced_at else {}
 
     for m in cube.get("measures", []):
         member = m["name"].split(".")[-1]
@@ -140,7 +141,7 @@ def build_raw_chunks(cube: dict, fp: str) -> list[dict]:
         if desc:
             text += f" {desc}"
         out.append({"id": f"{name}::measure::{member}", "doc": name, "text": text,
-                    "meta": {"cube": name, "member": member, "type": "measure"}})
+                    "meta": {"cube": name, "member": member, "type": "measure", **base_meta}})
 
     for d in cube.get("dimensions", []):
         member = d["name"].split(".")[-1]
@@ -150,17 +151,17 @@ def build_raw_chunks(cube: dict, fp: str) -> list[dict]:
         if desc:
             text += f" {desc}"
         out.append({"id": f"{name}::dimension::{member}", "doc": name, "text": text,
-                    "meta": {"cube": name, "member": member, "type": "dimension"}})
+                    "meta": {"cube": name, "member": member, "type": "dimension", **base_meta}})
 
     # Cube overview
     out.append({"id": f"{name}::cube", "doc": name,
                 "text": f"{name}: {title}. Contains {len(cube.get('measures',[]))} measures and {len(cube.get('dimensions',[]))} dimensions.",
-                "meta": {"cube": name, "member": name, "type": "cube"}})
+                "meta": {"cube": name, "member": name, "type": "cube", **base_meta}})
 
     # Fingerprint — stored in OGX so we can detect changes on next run
     out.append({"id": f"{name}::fp", "doc": name,
                 "text": f"FINGERPRINT {name} {fp}",
-                "meta": {"cube": name, "member": "", "type": "fingerprint"}})
+                "meta": {"cube": name, "member": "", "type": "fingerprint", **base_meta}})
 
     return out
 
@@ -187,6 +188,7 @@ def sync():
     live_names   = {c["name"] for c in cubes}
     stored_names = get_stored_index()
 
+    synced_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     skipped = synced = deleted = 0
 
     for cube in cubes:
@@ -198,7 +200,7 @@ def sync():
             skipped += 1
             continue
 
-        raw = build_raw_chunks(cube, fp)
+        raw = build_raw_chunks(cube, fp, synced_at=synced_at)
         texts = [c["text"] for c in raw]
 
         embeddings = []
