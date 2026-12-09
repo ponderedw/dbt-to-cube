@@ -160,6 +160,7 @@ class DbtModel(BaseModel):
     pre_aggregations: Dict[str, DbtPreAggregation] = {}
     joins: List[CubeJoin] = []
     access_policy: List[Dict[str, Any]] = []  # raw 1:1 from config.meta.cube_access_policy
+    description: Optional[str] = None
 
 
 class CubeDimension(BaseModel):
@@ -213,6 +214,7 @@ class CubeSchema(BaseModel):
     pre_aggregations: List[CubePreAggregation] = []
     joins: List[CubeJoin] = []
     access_policy: List[Dict[str, Any]] = []  # raw 1:1 from config.meta.cube_access_policy
+    description: Optional[str] = None
 
 
 class CubeViewSchema(BaseModel):

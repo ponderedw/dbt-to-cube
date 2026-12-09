@@ -154,8 +154,12 @@ def build_raw_chunks(cube: dict, fp: str, synced_at: str = "") -> list[dict]:
                     "meta": {"cube": name, "member": member, "type": "dimension", **base_meta}})
 
     # Cube overview
+    cube_desc = cube.get("description", "")
+    cube_text = f"{name}: {title}. Contains {len(cube.get('measures', []))} measures and {len(cube.get('dimensions', []))} dimensions."
+    if cube_desc:
+        cube_text += f" {cube_desc}"
     out.append({"id": f"{name}::cube", "doc": name,
-                "text": f"{name}: {title}. Contains {len(cube.get('measures',[]))} measures and {len(cube.get('dimensions',[]))} dimensions.",
+                "text": cube_text,
                 "meta": {"cube": name, "member": name, "type": "cube", **base_meta}})
 
     # Fingerprint — stored in OGX so we can detect changes on next run

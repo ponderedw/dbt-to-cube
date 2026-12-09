@@ -195,6 +195,7 @@ class CubeGenerator:
             pre_aggregations=pre_aggregations,
             joins=sorted(model.joins, key=lambda j: j.name) if model.joins else model.joins,
             access_policy=model.access_policy,
+            description=model.description,
         )
     
     def _render_cube_content(self, cube_schema: CubeSchema) -> str:
@@ -222,6 +223,9 @@ class CubeGenerator:
             )
 
         cube: dict = {'name': cube_schema.cube_name, 'sql': cube_schema.sql}
+
+        if cube_schema.description:
+            cube['description'] = cube_schema.description
 
         if cube_schema.joins:
             cube['joins'] = [

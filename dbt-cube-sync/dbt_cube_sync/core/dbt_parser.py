@@ -379,6 +379,7 @@ class DbtParser:
             metrics=metrics,
             pre_aggregations=pre_aggregations,
             access_policy=access_policy,
+            description=node_data.get('description') or None,
         )
     
     def _parse_columns(self, node_id: str, node_data: dict) -> Dict[str, DbtColumn]:
