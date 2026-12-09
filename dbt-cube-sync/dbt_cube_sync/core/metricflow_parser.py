@@ -610,9 +610,9 @@ class MetricFlowParser:
         schema_name = sm.schema_name
         database = sm.database
 
+        model_name = _extract_ref_name(sm.model)
+        node = self._node_lookup.get(model_name, {})
         if not alias or not schema_name:
-            model_name = _extract_ref_name(sm.model)
-            node = self._node_lookup.get(model_name, {})
             alias = alias or node.get('alias', model_name)
             schema_name = schema_name or node.get('schema', '')
             database = database or node.get('database', '')
@@ -746,6 +746,7 @@ class MetricFlowParser:
             metrics=metrics,
             pre_aggregations=self._parse_pre_aggregations(sm.pre_aggregations),
             joins=joins,
+            description=sm.description or node.get('description') or None,
         )
 
     def _convert_metric(
