@@ -103,7 +103,7 @@ Delete the state file (or pass `--force-full-sync`) to trigger a full rebuild.
 
 ## Which models get picked up
 
-A model is included if it has at least one metric defined. Three formats are supported — see the `dbt-semantic-layer` skill for the full reference.
+A model is included if it sets `semantic_model: enabled: true`. It also needs at least one metric: a semantic model without metrics is skipped without a warning. See the `dbt-semantic-layer` skill for the full YAML.
 
 ## Column type resolution priority
 
