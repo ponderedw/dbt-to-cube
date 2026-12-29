@@ -103,6 +103,7 @@ class CubeGenerator:
             view_def['measures'] = view.measures
         if view.access_policy:
             view_def['access_policy'] = view.access_policy
+            view_def['meta'] = {'access_policy': self._as_literal(view.access_policy)}
         return yaml.dump({'views': [view_def]}, default_flow_style=False,
                          allow_unicode=True, sort_keys=False)
 
@@ -295,6 +296,7 @@ class CubeGenerator:
 
         if cube_schema.access_policy:
             cube['access_policy'] = cube_schema.access_policy
+            cube['meta'] = {'access_policy': self._as_literal(cube_schema.access_policy)}
 
         return yaml.dump(
             {'cubes': [cube]},
@@ -302,6 +304,21 @@ class CubeGenerator:
             allow_unicode=True,
             sort_keys=False,
         )
+
+    @staticmethod
+    def _as_literal(value: Any) -> Any:
+        """Copy an access policy for the cube's meta, where /v1/meta returns it.
+
+        Cube's API reports meta but not access_policy. Cube evaluates {...} in every
+        YAML string, meta included, so the braces are escaped to arrive as written.
+        """
+        if isinstance(value, dict):
+            return {k: CubeGenerator._as_literal(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [CubeGenerator._as_literal(v) for v in value]
+        if isinstance(value, str):
+            return value.replace('{', '\\{').replace('}', '\\}')
+        return value
 
     @staticmethod
     def _normalize_cube_ref(sql: str) -> str:

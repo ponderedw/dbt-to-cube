@@ -617,6 +617,9 @@ class MetricFlowParser:
             schema_name = schema_name or node.get('schema', '')
             database = database or node.get('database', '')
 
+        # Imported here because dbt_parser also uses this module.
+        from .dbt_parser import DbtParser
+
         # Build columns: entities + dimensions
         columns: Dict[str, DbtColumn] = {}
 
@@ -746,6 +749,7 @@ class MetricFlowParser:
             metrics=metrics,
             pre_aggregations=self._parse_pre_aggregations(sm.pre_aggregations),
             joins=joins,
+            access_policy=DbtParser._parse_access_policy(node),
             description=sm.description or node.get('description') or None,
         )
 

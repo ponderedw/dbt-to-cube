@@ -555,8 +555,8 @@ class DbtParser:
                   row_level:
                     sql_where: "is_public = true"
         """
-        config = node_data.get('config', {})
-        meta = config.get('meta', {})
+        config = node_data.get('config') or {}
+        meta = config.get('meta') or {}
         raw = meta.get('cube_access_policy', [])
         return raw if isinstance(raw, list) else []
 
