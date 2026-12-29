@@ -1,13 +1,13 @@
 ---
 name: dbt-semantic-layer
-description: How to annotate dbt models so dbt-cube-sync generates Cube.js schemas — covers inline MetricFlow entities, dimensions, metrics, filters, joins, and pre-aggregations
+description: How to annotate dbt models so dbt-cube-sync generates Cube.js schemas — covers inline MetricFlow entities, dimensions, metrics, filters, joins, pre-aggregations, and row-level security (access policies)
 ---
 
 # dbt Semantic Layer
 
 `dbt-cube-sync` reads `manifest.json` and generates Cube.js schemas from semantic layer definitions written inline on each dbt model, in native MetricFlow format.
 
-**Minimum versions:** dbt 1.9+ or dbt-fusion 2.x; `dbt-cube-sync` 0.1.0a46+; `dbt_simple_metrics` 1.0.9+ (if used).
+**Minimum versions:** dbt 1.9+ or dbt-fusion 2.x; `dbt-cube-sync` 0.1.0a46+ (0.1.0a68+ for row-level security); `dbt_simple_metrics` 1.0.9+ (if used).
 
 **Non-negotiable rules:**
 - Every metric and every dimension must have a `label:` and a `description:`. They appear in downstream BI tools and power semantic search — a metric without them is incomplete.
@@ -178,6 +178,43 @@ models:
 ```
 
 The `measures` and `dimensions` lists reference metric and dimension names on the model; `time_dimension` references a time dimension name.
+
+### Row-level security (access policies)
+
+Add `cube_access_policy:` under the model's own `config.meta`. This is the opposite of `pre_aggregations:`: under `semantic_model.config.meta` it is silently ignored.
+
+```yaml
+models:
+  - name: orders
+    config:
+      meta:
+        cube_access_policy:
+          - group: Admin
+            row_level:
+              allow_all: true          # sees every row
+          - group: Public
+            row_level:
+              filters:
+                - member: country      # a dimension of this model
+                  operator: equals
+                  values:
+                    - "{ userAttributes.country }"
+    semantic_model:
+      enabled: true
+```
+
+The list is copied as written into the cube's `access_policy`, so anything Cube accepts there works, including `member_level`. A second copy goes into the cube's `meta.access_policy`, because Cube's `/v1/meta` returns `meta` but never `access_policy`. Write only `cube_access_policy`; the generator makes both.
+
+**Rules:**
+- Once a cube has a policy, anyone without a matching group cannot see it at all. Always include a group that sees everything.
+- Group names must match the groups in the Cube token exactly, including case.
+- Use single braces, `{ userAttributes.x }`. Double braces are Jinja. Cube Core reads the value from `cubeCloud.userAttributes.x` in the token; `{ securityContext.x }` reads it from the top level instead.
+- Every attribute a filter uses must be in the token. Without it Cube returns no rows or an error.
+- `member:` must be a dimension of the same model. To filter by a joined table's column, add that column to this model.
+- Anyone who can see a cube through Cube's API can read its rules in `meta`. Leave secrets and personal data out of fixed `values:`.
+- A cross-model view takes the policies of its cubes. When two cubes have a policy for the same group, the view keeps the one from the cube that comes first alphabetically. The cubes' own policies still apply.
+
+Policies work only if Cube knows each person's groups. `cube.js` must have `contextToGroups`, or every policy for a named group denies everyone. See "Row-level security" in the `dbt-cube-sync` skill before deploying the first policy.
 
 ### `format` and `filter` on metrics
 

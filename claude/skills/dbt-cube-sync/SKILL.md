@@ -1,6 +1,6 @@
 ---
 name: dbt-cube-sync
-description: How to install and run dbt-cube-sync to generate Cube.js schemas from dbt models and sync them to BI tools
+description: How to install and run dbt-cube-sync to generate Cube.js schemas from dbt models and sync them to BI tools, including row-level security setup
 ---
 
 # dbt-cube-sync
@@ -90,6 +90,32 @@ dbt-cube-sync cube-to-bi superset \
   --password   admin \
   --cube-connection-name Cube
 ```
+
+## Row-level security
+
+Needs 0.1.0a68 or later; earlier versions drop the policies of semantic models. Policies come from `cube_access_policy` in dbt: see the `dbt-semantic-layer` skill for the format. Set up these two things **before** deploying the first policy.
+
+**1. Tell Cube where the groups are.** In every `cube.js` that loads the generated files, including the one CI uses for `validate-cubes`:
+
+```js
+module.exports = {
+  contextToGroups: ({ securityContext }) => securityContext?.groups || [],
+};
+```
+
+Without it, cubes with policies disappear for everyone.
+
+**2. Give dbt-cube-sync a group that sees everything:**
+
+```bash
+export CUBE_API_GROUPS=Admin   # comma-separated for more than one
+```
+
+It goes into the token that `sync-all`, `cube-to-bi` and `validate-cubes` sign with `--cube-api-secret`; without the secret it does nothing. If the group is missing or wrong, Cube hides those cubes from the tool. Then `validate-cubes` reports them as missing, and a full `cube-to-bi superset` sync **deletes their Superset datasets**.
+
+**Superset:** `sync-all` with the Superset options also creates a Superset row-level security rule for each policy with `row_level.filters`, turning `{ userAttributes.x }` into `{{ x }}`. The rules are created without roles, so assign roles in Superset. `cube-to-bi` does not create them. Queries that reach Cube through its SQL API need groups too, for example from `checkSqlAuth` in `cube.js`.
+
+**Check the result:** `/cubejs-api/v1/meta`, called with a token that has the group, returns each cube's rules in `meta.access_policy`. That shows what is written, not that Cube enforces it. To see that, call `/cubejs-api/v1/sql` with a token for a limited group and look for the filter in the `WHERE`.
 
 ## Incremental state
 
